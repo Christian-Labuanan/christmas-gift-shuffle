@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1d33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xmas Prize">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Christmas Prize Tree</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1d33;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 0%,#17395f 0%,#0b1d33 60%,#050d19 100%)}
+canvas#snow,canvas#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+canvas#confetti{z-index:50}
+#app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px)}
+h1{margin:4px 0 0;font-size:clamp(20px,5.5vw,30px);letter-spacing:.5px;text-shadow:0 2px 12px #ff4d4d88}
+.sub{opacity:.75;font-size:13px;margin:2px 0 6px;min-height:18px}
+#stage{position:relative;flex:1;width:min(100%,430px);min-height:0}
+#tree{position:absolute;left:50%;top:0;height:100%;aspect-ratio:.82;max-width:100%;transform:translateX(-50%)}
+.layer{position:absolute;left:50%;transform:translateX(-50%);background:linear-gradient(#1f8a4c,#0d5a2f);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 4px 6px #0006)}
+.trunk{position:absolute;left:44%;width:12%;bottom:0;height:8%;background:linear-gradient(90deg,#5b3517,#8a5a2b,#5b3517);border-radius:3px}
+.star{position:absolute;left:50%;top:-1%;transform:translateX(-50%);font-size:clamp(28px,8vw,44px);filter:drop-shadow(0 0 14px gold);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.15) rotate(8deg)}}
+.orn{position:absolute;width:clamp(26px,8.2vw,40px);aspect-ratio:1;margin:calc(clamp(26px,8.2vw,40px)/-2) 0 0 calc(clamp(26px,8.2vw,40px)/-2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,3.4vw,16px);font-weight:700;color:#fff8;text-shadow:0 1px 2px #0008;
+ background:radial-gradient(circle at 32% 28%,#fff9 0,#fff0 25%),var(--c);box-shadow:0 3px 6px #0008,inset -3px -4px 6px #0005;transition:transform .12s,filter .12s,box-shadow .12s;animation:sway 3.5s ease-in-out infinite;animation-delay:var(--d)}
+.orn::before{content:"";position:absolute;top:-6px;width:8px;height:7px;background:#e8c36a;border-radius:2px 2px 0 0}
+@keyframes sway{50%{transform:rotate(7deg) translateY(1px)}}
+.orn.lit{transform:scale(1.4);filter:brightness(1.6) saturate(1.3);box-shadow:0 0 0 3px #fff8,0 0 24px 10px var(--c);z-index:5;animation:none}
+.orn.win{animation:winpulse .45s ease-in-out infinite alternate;transform:scale(1.7);z-index:6;filter:brightness(1.5);box-shadow:0 0 0 4px #fff,0 0 40px 18px var(--c)}
+@keyframes winpulse{to{transform:scale(2)}}
+.orn.gone{opacity:.25;filter:grayscale(1)}
+.lights{position:absolute;inset:0;pointer-events:none}
+.bulb{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 3px var(--c);animation:tw 1.2s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes tw{50%{opacity:.25;transform:scale(.7)}}
+#bar{width:min(100%,430px);display:flex;gap:10px;margin-top:8px}
+button{font:inherit;border:0;border-radius:16px;color:#fff;font-weight:700;padding:14px 16px;cursor:pointer;transition:transform .1s,opacity .2s}
+button:active{transform:scale(.96)}
+#go{flex:1;font-size:18px;background:linear-gradient(#ff5252,#c4161c);box-shadow:0 5px 0 #7d0b10,0 8px 18px #0006}
+#go:active{box-shadow:0 2px 0 #7d0b10;transform:translateY(3px)}
+#go:disabled{opacity:.5}
+#edit{background:#ffffff1f;border:1px solid #ffffff33;font-size:18px;padding:14px 18px}
+/* gift reveal */
+#reveal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:#050d19cc;backdrop-filter:blur(3px);flex-direction:column}
+#reveal.on{display:flex}
+#gift{position:relative;width:150px;height:150px;animation:shake .7s ease-in-out 1.4,rise .6s ease-out}
+@keyframes rise{from{transform:translateY(-300px) scale(.3);opacity:0}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.05)}40%{transform:rotate(9deg) scale(1.08)}60%{transform:rotate(-7deg) scale(1.1)}80%{transform:rotate(7deg) scale(1.12)}}
+#gift .box{position:absolute;bottom:0;left:8px;right:8px;height:98px;background:linear-gradient(90deg,#d4141c,#ff3b3b 50%,#d4141c);border-radius:6px}
+#gift .box::after{content:"";position:absolute;left:calc(50% - 14px);width:28px;top:0;bottom:0;background:linear-gradient(90deg,#e8b923,#ffe168,#e8b923)}
+#gift .lid{position:absolute;top:10px;left:0;right:0;height:44px;background:linear-gradient(90deg,#b30f16,#f03030 50%,#b30f16);border-radius:6px;transform-origin:left bottom;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+#gift .lid::after{content:"";position:absolute;left:calc(50% - 14px);width:28px;top:0;bottom:0;background:linear-gradient(90deg,#e8b923,#ffe168,#e8b923)}
+#gift .lid::before{content:"🎀";position:absolute;top:-30px;left:calc(50% - 22px);font-size:44px;z-index:2}
+#gift.open{animation:none}
+#gift.open .lid{transform:translate(70px,-150px) rotate(40deg);opacity:0}
+#prize{margin-top:6px;text-align:center;opacity:0;transform:scale(.3);transition:all .6s cubic-bezier(.3,1.6,.5,1);padding:0 24px}
+#prize.show{opacity:1;transform:none}
+#prize small{display:block;opacity:.8;letter-spacing:3px;font-size:13px;text-transform:uppercase}
+#prize b{display:block;font-size:clamp(30px,9vw,52px);line-height:1.1;margin:8px 0 18px;color:#ffe168;text-shadow:0 0 24px #ff9a2e,0 3px 0 #a3541a;word-break:break-word}
+#prize .row{display:flex;gap:10px;justify-content:center}
+#again{background:linear-gradient(#2ea45f,#157a3d);box-shadow:0 4px 0 #0a4d26}
+#close{background:#ffffff22}
+#tap{position:absolute;bottom:24px;font-size:13px;opacity:.7}
+/* editor */
+#sheet{position:fixed;inset:0;z-index:60;background:#0b1d33f2;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);align-items:center}
+#sheet.on{display:flex}
+#sheet .in{width:min(100%,460px);display:flex;flex-direction:column;height:100%}
+#sheet h2{margin:0 0 4px}
+#sheet p{margin:0 0 10px;font-size:13px;opacity:.7}
+textarea{flex:1;width:100%;border-radius:14px;border:1px solid #ffffff44;background:#ffffff14;color:#fff;font:inherit;font-size:17px;padding:12px;resize:none;user-select:text;-webkit-user-select:text;line-height:1.5}
+label{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#2ea45f}
+#save{background:linear-gradient(#2ea45f,#157a3d);width:100%;font-size:17px;box-shadow:0 4px 0 #0a4d26}
+.link{background:none;color:#ffffffaa;text-decoration:underline;padding:8px;font-weight:400;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="app">
+  <h1>🎄 Christmas Prize Tree 🎁</h1>
+  <div class="sub" id="sub"></div>
+  <div id="stage"><div id="tree"></div></div>
+  <div id="bar">
+    <button id="go">✨ Find my prize!</button>
+    <button id="edit" aria-label="Edit prizes">✏️</button>
+  </div>
+</div>
+
+<div id="reveal">
+  <div id="gift"><div class="box"></div><div class="lid"></div></div>
+  <div id="prize"><small>You got</small><b id="pname"></b>
+    <div class="row"><button id="again">🎄 Again</button><button id="close">Close</button></div>
+  </div>
+  <div id="tap">tap the gift to open it</div>
+</div>
+<canvas id="confetti"></canvas>
+
+<div id="sheet"><div class="in">
+  <h2>🎁 Your prizes</h2>
+  <p>One prize per line (max 30). They're saved on this phone.</p>
+  <textarea id="list" spellcheck="false"></textarea>
+  <label><input type="checkbox" id="rm"> Remove a prize after it's won</label>
+  <button id="save">Save prizes</button>
+  <button class="link" id="reset">Reset to examples</button>
+</div></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const DEFAULTS=["🎁 Cash ₱100","🍫 Chocolate box","🧦 Cozy socks","🎮 Game time","🍪 Cookies","💝 Big hug","☕ Hot cocoa","🧸 Teddy bear","🎬 Movie night","🎲 Free pass","🍰 Cake slice","⭐ Mystery gift"];
+const COLORS=["#e8232b","#f5b400","#2d8cff","#b146e6","#ff6fb0","#21c6a1","#ff7a1a","#c0c8d8"];
+let prizes,removeWon,won=new Set(),busy=false;
+const load=()=>{try{const d=JSON.parse(localStorage.getItem("xmas")||"null");if(d&&d.prizes&&d.prizes.length){prizes=d.prizes;removeWon=!!d.removeWon;return}}catch(e){}prizes=DEFAULTS.slice();removeWon=false};
+const store=()=>{try{localStorage.setItem("xmas",JSON.stringify({prizes,removeWon}))}catch(e){}};
+load();
+
+/* ---- audio (no files needed) ---- */
+let AC;const audio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC};
+function tone(f,t=0,d=.15,v=.12,type="sine"){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(a.destination);const s=a.currentTime+t;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.02)}
+const tick=i=>tone(520+(i%7)*70,0,.09,.08,"triangle");
+const fanfare=()=>{[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.28,.13))};
+
+/* ---- tree ---- */
+const tree=$("#tree");let orns=[];
+function build(){
+  tree.innerHTML="";orns=[];
+  const n=prizes.length;
+  tree.insertAdjacentHTML("beforeend",'<div class="star">⭐</div>');
+  [[10,50],[28,72],[48,92]].forEach(([top,w],i)=>{const h=[38,38,34][i];tree.insertAdjacentHTML("beforeend",`<div class="layer" style="top:${top}%;width:${w+8}%;height:${h}%"></div>`)});
+  tree.insertAdjacentHTML("beforeend",'<div class="trunk" style="bottom:14%;z-index:-1"></div>');
+  // lights
+  const L=document.createElement("div");L.className="lights";
+  for(let i=0;i<26;i++){const y=14+Math.random()*68,half=(y-8)/ (88-8)*44;const x=50+(Math.random()*2-1)*half*.95;const b=document.createElement("i");b.className="bulb";b.style.cssText=`left:${x}%;top:${y}%;--c:${COLORS[i%COLORS.length]};--d:${(Math.random()*1.2).toFixed(2)}s`;L.appendChild(b)}
+  tree.appendChild(L);
+  // rows of ornaments
+  let rows=[],left=n,r=1;while(left>0){const c=Math.min(r,left);rows.push(c);left-=c;r++}
+  // balance last row
+  const R=rows.length,top=20,bot=80;let idx=0;
+  rows.forEach((c,ri)=>{
+    const y=R===1?50:top+(bot-top)*ri/(R-1);
+    const half=(y-8)/80*40;           // half width % at this height
+    for(let k=0;k<c;k++){
+      const x=c===1?50:50-half*.78+(half*1.56)*k/(c-1);
+      const o=document.createElement("div");o.className="orn";o.textContent=idx+1;
+      o.style.cssText=`left:${x}%;top:${y}%;--c:${COLORS[idx%COLORS.length]};--d:-${(Math.random()*3).toFixed(2)}s`;
+      tree.appendChild(o);orns.push(o);idx++;
+    }
+  });
+  orns.forEach((o,i)=>o.classList.toggle("gone",won.has(i)));
+  const avail=prizes.length-won.size;
+  $("#sub").textContent=avail+" prize"+(avail===1?"":"s")+" hiding on the tree";
+}
+
+/* ---- random ---- */
+const rnd=n=>{if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function play(){
+  if(busy)return;
+  const pool=prizes.map((_,i)=>i).filter(i=>!won.has(i));
+  if(!pool.length){won.clear();build();return play()}
+  busy=true;$("#go").disabled=true;audio();
+  const win=pool[rnd(pool.length)];
+  // twinkle hop path: random ornaments, slowing down, ending on winner
+  const steps=28+rnd(8);let prev=-1,delay=55;
+  for(let s=0;s<steps;s++){
+    let pick=s===steps-1?win:pool[rnd(pool.length)];
+    if(pool.length>1)while(pick===prev||(s===steps-2&&pick===win))pick=pool[rnd(pool.length)];
+    orns.forEach(o=>o.classList.remove("lit"));
+    orns[pick].classList.add("lit");tick(s);prev=pick;
+    await wait(delay);delay*=1.085;
+  }
+  orns[win].classList.remove("lit");orns[win].classList.add("win");
+  tone(880,0,.3,.12);tone(1175,.12,.4,.12);
+  await wait(900);
+  orns[win].classList.remove("win");
+  showGift(win);
+}
+
+function showGift(win){
+  const g=$("#gift"),p=$("#prize");
+  g.classList.remove("open");p.classList.remove("show");
+  $("#reveal").classList.add("on");$("#tap").style.display="";
+  g.style.animation="none";void g.offsetWidth;g.style.animation="";
+  let opened=false;
+  const open=()=>{if(opened)return;opened=true;g.onclick=null;$("#tap").style.display="none";
+    g.classList.add("open");fanfare();burst();
+    $("#pname").textContent=prizes[win];
+    setTimeout(()=>p.classList.add("show"),350);
+    setTimeout(burst,700);
+    won.add(win);
+  };
+  g.onclick=open;
+  setTimeout(open,2600); // auto open
+}
+function finish(again){
+  $("#reveal").classList.remove("on");
+  if(removeWon&&won.size){const keep=prizes.filter((_,i)=>!won.has(i));if(keep.length){prizes=keep;store()}won.clear()}
+  build();busy=false;$("#go").disabled=false;
+  if(again)setTimeout(play,250);
+}
+$("#again").onclick=()=>finish(true);
+$("#close").onclick=()=>finish(false);
+$("#go").onclick=play;
+
+/* ---- editor ---- */
+$("#edit").onclick=()=>{if(busy)return;$("#list").value=prizes.join("\n");$("#rm").checked=removeWon;$("#sheet").classList.add("on")};
+$("#save").onclick=()=>{
+  const l=$("#list").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30);
+  if(l.length<2){alert("Add at least 2 prizes 🎁");return}
+  prizes=l;removeWon=$("#rm").checked;won.clear();store();build();$("#sheet").classList.remove("on");
+};
+$("#reset").onclick=()=>{$("#list").value=DEFAULTS.join("\n")};
+
+/* ---- snow ---- */
+const sc=$("#snow"),sx=sc.getContext("2d");let flakes=[];
+function size(c){c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio}
+function initSnow(){size(sc);flakes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:(1+Math.random()*2.6)*devicePixelRatio,v:.0004+Math.random()*.0009,w:Math.random()*6}))}
+function snow(t){sx.clearRect(0,0,sc.width,sc.height);sx.fillStyle="#fff";for(const f of flakes){f.y+=f.v*16;if(f.y>1.02){f.y=-.02;f.x=Math.random()}const x=(f.x+Math.sin(t/1500+f.w)*.02)*sc.width;sx.globalAlpha=.55+f.r/10;sx.beginPath();sx.arc(x,f.y*sc.height,f.r,0,7);sx.fill()}requestAnimationFrame(snow)}
+
+/* ---- confetti ---- */
+const cc=$("#confetti"),cx=cc.getContext("2d");let bits=[],cOn=false;
+function burst(){
+  size(cc);const W=cc.width,H=cc.height,d=devicePixelRatio,cols=["#ff3b3b","#ffd23f","#3fa9ff","#5ee08a","#ff7ac6","#fff"];
+  for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,s=(6+Math.random()*13)*d;bits.push({x:W/2,y:H*.42,vx:Math.cos(a)*s,vy:Math.sin(a)*s-8*d,w:(5+Math.random()*7)*d,h:(3+Math.random()*5)*d,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:1})}
+  if(!cOn){cOn=true;requestAnimationFrame(conf)}
+}
+function conf(){
+  cx.clearRect(0,0,cc.width,cc.height);const d=devicePixelRatio;
+  bits=bits.filter(b=>b.life>0&&b.y<cc.height+50);
+  for(const b of bits){b.vy+=.35*d;b.vx*=.992;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;b.life-=.0045;cx.save();cx.globalAlpha=Math.max(b.life,0);cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.w/2,-b.h/2,b.w,b.h);cx.restore()}
+  if(bits.length)requestAnimationFrame(conf);else{cOn=false;cx.clearRect(0,0,cc.width,cc.height)}
+}
+
+addEventListener("resize",initSnow);
+initSnow();requestAnimationFrame(snow);build();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>

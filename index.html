@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1d33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gift Shuffle">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Christmas Gift Shuffle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1d33;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 100%,#5a1220 0%,#2a0d1c 45%,#0b1d33 100%)}
+canvas#snow,canvas#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+canvas#confetti{z-index:50}
+#app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px)}
+h1{margin:4px 0 0;font-size:clamp(20px,5.5vw,30px);text-shadow:0 2px 12px #ff4d4d88}
+.sub{opacity:.85;font-size:14px;margin:2px 0 6px;min-height:20px;text-align:center}
+#field{position:relative;flex:1;width:min(100%,460px);min-height:0}
+.g{position:absolute;left:0;top:0;cursor:pointer;will-change:transform;transition:filter .2s,opacity .3s}
+.g .in{position:absolute;inset:0;transition:transform .25s}
+.g.pickable:active .in{transform:scale(.9)}
+.g.pickable .in{animation:bob 1.6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes bob{50%{transform:translateY(-5%) rotate(3deg)}}
+.g .b{position:absolute;left:6%;right:6%;bottom:2%;height:62%;border-radius:12%;background:linear-gradient(90deg,var(--c),var(--c2) 50%,var(--c));box-shadow:0 4px 8px #0007}
+.g .l{position:absolute;left:1%;right:1%;top:22%;height:26%;border-radius:12%;background:linear-gradient(90deg,var(--c),var(--c2) 50%,var(--c));box-shadow:0 3px 6px #0006}
+.g .r1{position:absolute;left:calc(50% - 9%);width:18%;top:22%;bottom:2%;background:linear-gradient(90deg,#e8b923,#ffe168,#e8b923)}
+.g .bow{position:absolute;left:0;right:0;top:-2%;text-align:center;font-size:calc(var(--s)*.38);line-height:1}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px}
+#empty .big{font-size:64px}
+#empty b{font-size:22px;color:#ffe168}
+#empty span{opacity:.85}
+#addmore{margin-top:8px;background:linear-gradient(#2ea45f,#157a3d);box-shadow:0 4px 0 #0a4d26;font-size:17px}
+.g.opened{opacity:.28;filter:grayscale(.8);pointer-events:none}
+.g.opened .in{animation:none}
+#bar{width:min(100%,460px);display:flex;gap:10px;margin-top:8px}
+button{font:inherit;border:0;border-radius:16px;color:#fff;font-weight:700;padding:14px 16px;cursor:pointer;transition:transform .1s,opacity .2s}
+button:active{transform:scale(.96)}
+#go{flex:1;font-size:18px;background:linear-gradient(#ff5252,#c4161c);box-shadow:0 5px 0 #7d0b10,0 8px 18px #0006}
+#go:active{box-shadow:0 2px 0 #7d0b10;transform:translateY(3px)}
+#go:disabled{opacity:.5}
+#edit{background:#ffffff1f;border:1px solid #ffffff33;font-size:18px;padding:14px 18px}
+#reveal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:#050d19dd;backdrop-filter:blur(3px);flex-direction:column}
+#reveal.on{display:flex}
+#gift{position:relative;width:160px;height:160px;animation:shake .6s ease-in-out 2,rise .5s ease-out}
+@keyframes rise{from{transform:scale(.3);opacity:0}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg) scale(1.05)}40%{transform:rotate(10deg) scale(1.1)}60%{transform:rotate(-8deg) scale(1.12)}80%{transform:rotate(8deg) scale(1.14)}}
+#gift .box{position:absolute;bottom:0;left:8px;right:8px;height:104px;background:linear-gradient(90deg,var(--c),var(--c2) 50%,var(--c));border-radius:6px}
+#gift .box::after,#gift .lid::after{content:"";position:absolute;left:calc(50% - 14px);width:28px;top:0;bottom:0;background:linear-gradient(90deg,#e8b923,#ffe168,#e8b923)}
+#gift .lid{position:absolute;top:10px;left:0;right:0;height:46px;background:linear-gradient(90deg,var(--c),var(--c2) 50%,var(--c));border-radius:6px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+#gift .lid::before{content:"🎀";position:absolute;top:-30px;left:calc(50% - 22px);font-size:44px;z-index:2}
+#gift.open{animation:none}
+#gift.open .lid{transform:translate(70px,-160px) rotate(40deg);opacity:0}
+#prize{margin-top:6px;text-align:center;opacity:0;transform:scale(.3);transition:all .6s cubic-bezier(.3,1.6,.5,1);padding:0 24px}
+#prize.show{opacity:1;transform:none}
+#prize small{display:block;opacity:.8;letter-spacing:3px;font-size:13px;text-transform:uppercase}
+#prize b{display:block;font-size:clamp(30px,9vw,52px);line-height:1.1;margin:8px 0 18px;color:#ffe168;text-shadow:0 0 24px #ff9a2e,0 3px 0 #a3541a;word-break:break-word}
+#prize .row{display:flex;gap:10px;justify-content:center}
+#again{background:linear-gradient(#2ea45f,#157a3d);box-shadow:0 4px 0 #0a4d26}
+#close{background:#ffffff22}
+#sheet{position:fixed;inset:0;z-index:60;background:#0b1d33f2;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);align-items:center}
+#sheet.on{display:flex}
+#sheet .in{width:min(100%,460px);display:flex;flex-direction:column;height:100%}
+#sheet h2{margin:0 0 4px}
+#sheet p{margin:0 0 10px;font-size:13px;opacity:.7}
+textarea{flex:1;width:100%;border-radius:14px;border:1px solid #ffffff44;background:#ffffff14;color:#fff;font:inherit;font-size:17px;padding:12px;resize:none;user-select:text;-webkit-user-select:text;line-height:1.5}
+label{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#2ea45f}
+#save{background:linear-gradient(#2ea45f,#157a3d);width:100%;font-size:17px;box-shadow:0 4px 0 #0a4d26}
+.link{background:none;color:#ffffffaa;text-decoration:underline;padding:8px;font-weight:400;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="app">
+  <h1>🎁 Gift Shuffle 🎅</h1>
+  <div class="sub" id="sub"></div>
+  <div id="field"></div>
+  <div id="bar">
+    <button id="go">🌀 Shuffle the gifts!</button>
+    <button id="edit" aria-label="Edit prizes">✏️</button>
+  </div>
+</div>
+
+<div id="reveal">
+  <div id="gift"><div class="box"></div><div class="lid"></div></div>
+  <div id="prize"><small>You got</small><b id="pname"></b>
+    <div class="row"><button id="again">🎁 Again</button><button id="close">Close</button></div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<div id="sheet"><div class="in">
+  <h2>🎁 Your prizes</h2>
+  <p>One prize per line (max 30). They're saved on this phone.</p>
+  <textarea id="list" spellcheck="false"></textarea>
+  <label><input type="checkbox" id="rm"> Remove a prize after it's won</label>
+  <button id="save">Save prizes</button>
+  <button class="link" id="reset">Reset to examples</button>
+</div></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const DEFAULTS=["🎁 Cash ₱100","🍫 Chocolate box","🧦 Cozy socks","🎮 Game time","🍪 Cookies","💝 Big hug","☕ Hot cocoa","🧸 Teddy bear","🎬 Movie night","🎲 Free pass","🍰 Cake slice","⭐ Mystery gift"];
+const PAL=[["#e8232b","#ff5a5a"],["#1f9e57","#4cd488"],["#2d7dff","#6aa5ff"],["#b146e6","#d58bff"],["#f5a000","#ffd04d"],["#e0407f","#ff82b2"]];
+let prizes,removeWon,won=new Set(),busy=false,phase="idle"; // idle | shuffling | pick
+const load=()=>{try{const d=JSON.parse(localStorage.getItem("xmas")||"null");if(d&&Array.isArray(d.prizes)){prizes=d.prizes;removeWon=!!d.removeWon;return}}catch(e){}prizes=DEFAULTS.slice();removeWon=false};
+const store=()=>{try{localStorage.setItem("xmas",JSON.stringify({prizes,removeWon}))}catch(e){}};
+load();
+
+let AC;const audio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC};
+function tone(f,t=0,d=.15,v=.12,type="sine"){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(a.destination);const s=a.currentTime+t;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.02)}
+const fanfare=()=>{[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.28,.13))};
+const rnd=n=>{if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)};
+
+/* ---- gifts ---- */
+const field=$("#field");let gifts=[],S=60,slots=[];
+function layout(){
+  const W=field.clientWidth,H=field.clientHeight,n=prizes.length;
+  let best=null;if(!n){slots=[];return}
+  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min(W/c,H/r);if(!best||s>best.s)best={c,r,s}}
+  const cell=best.s;S=Math.min(cell*.86,110);
+  slots=[];
+  for(let i=0;i<n;i++){
+    const row=Math.floor(i/best.c),inRow=row<best.r-1?best.c:n-row*best.c;
+    const x0=(W-inRow*cell)/2,y0=(H-best.r*cell)/2;
+    slots.push({x:x0+(i%best.c)*cell+(cell-S)/2,y:y0+row*cell+(cell-S)/2});
+  }
+}
+function build(){
+  field.innerHTML="";gifts=[];layout();
+  if(!prizes.length){field.innerHTML='<div id="empty"><div class="big">🎅🎄</div><b>All the gifts have been opened!</b><span>Add more gift prizes to keep playing.</span><button id="addmore">➕ Add gift prizes</button></div>';$("#addmore").onclick=openEditor;setPhase("idle");return}
+  prizes.forEach((_,i)=>{
+    const [c,c2]=PAL[i%PAL.length];
+    const g=document.createElement("div");g.className="g";
+    g.style.cssText=`width:${S}px;height:${S}px;--s:${S}px;--c:${c};--c2:${c2};--d:-${(Math.random()*1.6).toFixed(2)}s`;
+    g.innerHTML='<div class="in"><div class="b"></div><div class="l"></div><div class="r1"></div><div class="bow">🎀</div></div>';
+    g.onclick=()=>pick(g);
+    field.appendChild(g);
+    gifts.push({el:g,slot:i,x:slots[i].x,y:slots[i].y,r:0,opened:false});
+    place(gifts[i]);
+  });
+  setPhase(phase==="pick"?"idle":phase);
+}
+const place=g=>{g.el.style.transform=`translate(${g.x}px,${g.y}px) rotate(${g.r}deg)`};
+function setPhase(p){
+  phase=p;
+  gifts.forEach(g=>g.el.classList.toggle("pickable",p==="pick"&&!g.opened));
+  const left=prizes.length-won.size;
+  $("#go").textContent=prizes.length?"🌀 Shuffle the gifts!":"➕ Add gift prizes";
+  if(!prizes.length){$("#sub").textContent="No gifts left — add more prizes!";return}
+  $("#sub").textContent=p==="pick"?"👆 Pick any gift!":p==="shuffling"?"Round and round they go…":left+" prize"+(left===1?"":"s")+" waiting — shuffle to start";
+}
+
+/* ---- shuffle animation: gather -> whirlpool -> scatter to new spots ---- */
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function shuffle(){
+  if(busy)return;if(!prizes.length){openEditor();return}busy=true;$("#go").disabled=true;audio();
+  gifts.forEach(g=>{g.opened=false;g.el.classList.remove("opened")});
+  setPhase("shuffling");
+  const W=field.clientWidth,H=field.clientHeight,cx=(W-S)/2,cy=(H-S)/2,R=Math.min(W,H)*.3;
+  const perm=gifts.map((_,i)=>i);for(let i=perm.length-1;i>0;i--){const j=rnd(i+1);[perm[i],perm[j]]=[perm[j],perm[i]]}
+  const from=gifts.map(g=>({x:g.x,y:g.y})),n=gifts.length,dur=3600,t0=performance.now();
+  const turns=2.6+Math.random();let lastTick=0;
+  (function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    gifts.forEach((g,i)=>{
+      const a0=i/n*Math.PI*2;let x,y;
+      if(t<.22){const k=ease(t/.22);const ox=cx+Math.cos(a0)*R,oy=cy+Math.sin(a0)*R;x=from[i].x+(ox-from[i].x)*k;y=from[i].y+(oy-from[i].y)*k;g.r=k*20}
+      else if(t<.78){const k=(t-.22)/.56;const a=a0+ease(k)*turns*Math.PI*2;const rr=R*(1-.55*Math.sin(k*Math.PI));x=cx+Math.cos(a)*rr;y=cy+Math.sin(a)*rr;g.r=a*57.3*.5}
+      else{const k=ease((t-.78)/.22);const a=a0+turns*Math.PI*2;const ox=cx+Math.cos(a)*R,oy=cy+Math.sin(a)*R;const d=slots[perm[i]];x=ox+(d.x-ox)*k;y=oy+(d.y-oy)*k;g.r=(1-k)*g.r}
+      g.x=x;g.y=y;place(g);
+    });
+    if(now-lastTick>110&&t>.1&&t<.85){tone(380+Math.random()*500,0,.08,.05,"triangle");lastTick=now}
+    if(t<1)requestAnimationFrame(frame);
+    else{gifts.forEach((g,i)=>{g.slot=perm[i];g.x=slots[g.slot].x;g.y=slots[g.slot].y;g.r=0;place(g)});busy=false;setPhase("pick");tone(784,0,.2,.1);tone(1047,.12,.3,.1)}
+  })(t0);
+}
+
+/* ---- pick & reveal ---- */
+function pick(g){
+  if(phase!=="pick")return;
+  const idx=gifts.findIndex(x=>x.el===g);
+  const pool=prizes.map((_,i)=>i).filter(i=>!won.has(i));
+  if(!pool.length)return;
+  const win=pool[rnd(pool.length)];
+  phase="reveal";gifts.forEach(x=>x.el.classList.remove("pickable"));
+  gifts[idx].opened=true;gifts[idx].el.classList.add("opened");
+  gifts[idx].winIdx=win;
+  const [c,c2]=PAL[idx%PAL.length],gf=$("#gift"),p=$("#prize"),rv=$("#reveal");
+  gf.style.setProperty("--c",c);gf.style.setProperty("--c2",c2);
+  gf.classList.remove("open");p.classList.remove("show");rv.classList.add("on");
+  gf.style.animation="none";void gf.offsetWidth;gf.style.animation="";
+  tone(300,0,.15,.1);tone(350,.18,.15,.1);tone(400,.36,.15,.1);
+  setTimeout(()=>{
+    gf.classList.add("open");fanfare();burst();
+    $("#pname").textContent=prizes[win];
+    setTimeout(()=>p.classList.add("show"),300);setTimeout(burst,700);
+    won.add(win);
+  },1300);
+}
+function finish(again){
+  $("#reveal").classList.remove("on");
+  if(removeWon&&won.size){const keep=prizes.filter((_,i)=>!won.has(i));prizes=keep;store();won.clear()}
+  else if(won.size>=prizes.length)won.clear();
+  phase="idle";build();$("#go").disabled=false;
+  if(again)setTimeout(shuffle,250);
+}
+$("#again").onclick=()=>finish(true);
+$("#close").onclick=()=>finish(false);
+$("#go").onclick=shuffle;
+
+/* ---- editor ---- */
+function openEditor(){if(busy)return;$("#list").value=prizes.join("\n");$("#rm").checked=removeWon;$("#sheet").classList.add("on")}
+$("#edit").onclick=openEditor;
+$("#save").onclick=()=>{
+  const l=$("#list").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30);
+  if(l.length<1){alert("Add at least 1 prize 🎁");return}
+  prizes=l;removeWon=$("#rm").checked;won.clear();store();phase="idle";build();$("#sheet").classList.remove("on");
+};
+$("#reset").onclick=()=>{$("#list").value=DEFAULTS.join("\n")};
+
+/* ---- snow ---- */
+const sc=$("#snow"),sx=sc.getContext("2d");let flakes=[];
+function size(c){c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio}
+function initSnow(){size(sc);flakes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:(1+Math.random()*2.6)*devicePixelRatio,v:.0004+Math.random()*.0009,w:Math.random()*6}))}
+function snow(t){sx.clearRect(0,0,sc.width,sc.height);sx.fillStyle="#fff";for(const f of flakes){f.y+=f.v*16;if(f.y>1.02){f.y=-.02;f.x=Math.random()}const x=(f.x+Math.sin(t/1500+f.w)*.02)*sc.width;sx.globalAlpha=.55+f.r/10;sx.beginPath();sx.arc(x,f.y*sc.height,f.r,0,7);sx.fill()}requestAnimationFrame(snow)}
+
+/* ---- confetti ---- */
+const cc=$("#confetti"),cx=cc.getContext("2d");let bits=[],cOn=false;
+function burst(){
+  size(cc);const W=cc.width,H=cc.height,d=devicePixelRatio,cols=["#ff3b3b","#ffd23f","#3fa9ff","#5ee08a","#ff7ac6","#fff"];
+  for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,s=(6+Math.random()*13)*d;bits.push({x:W/2,y:H*.4,vx:Math.cos(a)*s,vy:Math.sin(a)*s-8*d,w:(5+Math.random()*7)*d,h:(3+Math.random()*5)*d,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:1})}
+  if(!cOn){cOn=true;requestAnimationFrame(conf)}
+}
+function conf(){
+  cx.clearRect(0,0,cc.width,cc.height);const d=devicePixelRatio;
+  bits=bits.filter(b=>b.life>0&&b.y<cc.height+50);
+  for(const b of bits){b.vy+=.35*d;b.vx*=.992;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;b.life-=.0045;cx.save();cx.globalAlpha=Math.max(b.life,0);cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.w/2,-b.h/2,b.w,b.h);cx.restore()}
+  if(bits.length)requestAnimationFrame(conf);else{cOn=false;cx.clearRect(0,0,cc.width,cc.height)}
+}
+
+addEventListener("resize",()=>{initSnow();if(!busy&&phase!=="reveal"){const p=phase;build();setPhase(p)}});
+initSnow();requestAnimationFrame(snow);build();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
